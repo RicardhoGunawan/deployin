@@ -32,6 +32,7 @@ defineProps<{
     services: { id: string; name: string }[];
     channelTypes: string[];
     metrics: string[];
+    emailReady: boolean;
 }>();
 
 const page = usePage<SharedProps>();
@@ -156,6 +157,12 @@ async function remove(url: string, name: string) {
                                 <Label for="channel-email">Email</Label>
                                 <Input id="channel-email" v-model="channelForm.email" type="email" />
                                 <p v-if="channelForm.errors.email" class="error">{{ channelForm.errors.email }}</p>
+                                <p v-if="!emailReady" class="text-xs text-amber-600 dark:text-amber-400">
+                                    Email isn't set up on this server yet, so nothing will be sent. Add
+                                    <code class="font-mono">MAIL_MAILER</code> and your provider's API key (Resend or
+                                    Amazon SES) to <code class="font-mono">deploy/.env</code>, then run
+                                    <code class="font-mono">docker compose up -d</code>.
+                                </p>
                             </div>
                             <DialogFooter>
                                 <Button type="submit" :disabled="channelForm.processing">Create</Button>

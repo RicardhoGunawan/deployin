@@ -57,7 +57,7 @@
 - **Backups** of databases and volumes to S3-compatible storage (AWS S3, Cloudflare R2, MinIO) or a local folder, with restore for databases.
 - **Schedules** (cron jobs inside your containers), **patches** (edit files before each build), **live logs**, **metrics** and a **web terminal**.
 - **Remote servers** over SSH, so one panel manages several VPS.
-- **Teams and roles**, invitations, two-factor authentication, an **audit log**, **notifications** (Telegram, Discord, Slack, email, webhook) and a **REST API**.
+- **Teams and roles**, invitations, two-factor authentication, an **audit log**, **notifications** through Telegram and a **REST API**.
 
 ---
 
@@ -360,7 +360,7 @@ You can belong to several teams and switch between them from the menu at the top
 
 ### Notifications and alerts
 
-Add **channels** (Telegram, Discord, Slack, email, or a generic webhook), then **rules** for:
+Add a **Telegram channel** (a bot token from [@BotFather](https://t.me/BotFather) and your chat ID), then **rules** for:
 
 - high CPU, memory or disk usage;
 - a service that is down;
@@ -368,6 +368,8 @@ Add **channels** (Telegram, Discord, Slack, email, or a generic webhook), then *
 - a server that is offline.
 
 <img src="docs/screenshots/notifications.png" alt="Notifications" width="900">
+
+Discord, Slack, email and webhook channels are built in but not offered yet.
 
 ### Audit logs and sessions
 

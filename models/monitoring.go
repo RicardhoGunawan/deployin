@@ -42,7 +42,14 @@ const (
 	ChannelWebhook  ChannelType = "webhook"
 )
 
-var ChannelTypes = []string{string(ChannelTelegram), string(ChannelDiscord), string(ChannelSlack), string(ChannelEmail), string(ChannelWebhook)}
+// ChannelTypes are the channels a team can add. Only Telegram is offered for now; the others still send if one exists.
+var ChannelTypes = []string{
+	string(ChannelTelegram),
+	// string(ChannelDiscord),
+	// string(ChannelSlack),
+	// string(ChannelEmail),
+	// string(ChannelWebhook),
+}
 
 // ChannelConfig holds whichever fields the channel's type needs: a bot token and chat for Telegram,
 // a URL for Discord, Slack and webhooks, and an address for email.

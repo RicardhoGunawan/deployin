@@ -52,7 +52,8 @@ fi
 if [ ! -f .env ]; then
     umask 077
     ip=$(curl -fsS4 --max-time 5 https://api.ipify.org 2>/dev/null || hostname -I 2>/dev/null | awk '{print $1}')
-    key=$(docker run --rm "$DEPLOYIN_IMAGE" key:generate --show | tail -n 1)
+    # No database exists yet, so this one-off run keeps sessions and cache out of it.
+    key=$(docker run --rm -e SESSION_DRIVER=cookie -e CACHE_STORE=memory "$DEPLOYIN_IMAGE" key:generate --show | tail -n 1)
     case "$key" in base64:*) ;; *) die "could not generate APP_KEY" ;; esac
     cat > .env <<ENV
 APP_NAME=Deployin

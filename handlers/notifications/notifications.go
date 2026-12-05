@@ -1,6 +1,7 @@
 package notifications
 
 import (
+	"go.laravel.com/config"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/web"
@@ -50,5 +51,6 @@ func Index(r *web.Request) *web.Response {
 		"services":     services,
 		"channelTypes": models.ChannelTypes,
 		"metrics":      models.AlertMetrics,
+		"emailReady":   config.From(r).Mail.Mailer != "log",
 	})
 }
