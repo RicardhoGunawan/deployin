@@ -39,6 +39,9 @@ func fakeGitHubApps(t *testing.T) {
 		bearer := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 		write := func(v any) { _ = json.NewEncoder(w).Encode(v) }
 		switch {
+		// Like GitHub, the conversion refuses any Authorization header, even an empty bearer.
+		case r.URL.Path == "/app-manifests/abc/conversions" && r.Header.Get("Authorization") != "":
+			w.WriteHeader(http.StatusUnauthorized)
 		case r.Method == http.MethodPost && r.URL.Path == "/app-manifests/abc/conversions":
 			write(map[string]any{"id": 42, "slug": "acme-paas", "pem": keyPEM, "webhook_secret": "hook-secret", "owner": map[string]string{"login": "octo"}})
 		case r.URL.Path == "/app/installations/7" && strings.HasPrefix(bearer, "ey"):

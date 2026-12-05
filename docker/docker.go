@@ -314,7 +314,8 @@ func (e Engine) InstallProxy(ctx context.Context, acmeEmail, cloudflareToken str
 		args = append(args, "-e", "CF_DNS_API_TOKEN")
 		runner = runner.Env("CF_DNS_API_TOKEN", cloudflareToken)
 	}
-	args = append(args, "traefik:v3.3",
+	// v3.6+ negotiates the Docker API version; older ones are refused by Docker 29 ("client version 1.24 is too old").
+	args = append(args, "traefik:v3.6",
 		"--providers.docker=true",
 		"--providers.docker.exposedbydefault=false",
 		"--providers.docker.network="+e.Network,

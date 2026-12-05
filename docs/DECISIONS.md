@@ -147,6 +147,10 @@ Catatan keputusan yang menyimpang dari PRD atau mengisi hal yang tidak dijelaska
 
 99. **Enkripsi history Inertia hanya aktif kalau `APP_URL` memakai `https://`.** Browser hanya menyediakan Web Crypto di HTTPS dan `localhost`. Akibatnya panel yang dibuka lewat `http://<ip>:3000` (instalasi tanpa domain) gagal dengan error "Unable to encrypt history" dan navigasinya macet. Kalau `PANEL_DOMAIN` diisi, installer otomatis mengganti `APP_URL` ke `https://` sehingga enkripsi aktif lagi. Saat logout, `ClearHistory` tetap dipanggil.
 
+100. **Traefik dinaikkan dari `v3.3` ke `v3.6`.** Docker 29, versi yang dipasang `get.docker.com` di VPS baru, menolak klien Docker API 1.24 yang dipakai Traefik v3.3 dengan pesan "client version 1.24 is too old". Akibatnya Traefik tidak pernah melihat container dan setiap domain mendapat 404. Traefik v3.6 sudah menegosiasikan versi API. Perbaikan ini sudah dibuktikan dengan Docker 29 di dind. Server yang sudah terpasang cukup menekan "Restart proxy" setelah update supaya Traefik dibuat ulang dengan image baru.
+
+101. **Header `Authorization` hanya dikirim kalau tokennya ada.** Saat menukar kode manifest GitHub App (`/app-manifests/{code}/conversions`), panel tidak punya token, tapi tetap mengirim `Authorization: Bearer ` dengan nilai kosong. GitHub menjawab 401, sehingga koneksi GitHub gagal dengan pesan "the provider rejected the token" dan repository tidak bisa dipilih. Perilaku ini sudah dicek langsung ke api.github.com: header kosong dibalas 401, tanpa header dibalas 404 untuk kode palsu. Fake GitHub di tes sekarang juga menolak header itu.
+
 ## Ditunda (belum dikerjakan)
 
 - Docker Swarm (opsional di PRD; menunggu keputusan pemilik proyek, pertanyaan terbuka no. 5).

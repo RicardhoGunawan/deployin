@@ -256,7 +256,10 @@ func (c Client) do(ctx context.Context, method, path string, body any, into any)
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
-	req.Header.Set("Authorization", "Bearer "+c.Token)
+	// The manifest conversion has no token, and GitHub answers 401 to an empty bearer.
+	if c.Token != "" {
+		req.Header.Set("Authorization", "Bearer "+c.Token)
+	}
 	req.Header.Set("Accept", "application/json")
 	if c.Type == GitHub {
 		req.Header.Set("Accept", "application/vnd.github+json")

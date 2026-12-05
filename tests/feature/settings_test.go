@@ -37,7 +37,7 @@ func TestOnlyThePlatformOwnerChangesSettingsAndTheDNSTokenIsEncrypted(t *testing
 	client.ActingAs(owner.User).Post("/proxy", nil).AssertRedirect("/settings")
 	processes.AssertRanWhere(func(cmd *process.Command) bool {
 		line := strings.Join(cmd.Args, " ")
-		if !strings.Contains(line, "traefik:v3.3") {
+		if !strings.Contains(line, "traefik:v3.6") {
 			return false
 		}
 		if strings.Contains(line, "cf-Token_123") || cmd.Env["CF_DNS_API_TOKEN"] != "cf-Token_123" {
