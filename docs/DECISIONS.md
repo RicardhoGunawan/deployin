@@ -145,6 +145,8 @@ Catatan keputusan yang menyimpang dari PRD atau mengisi hal yang tidak dijelaska
 97. **Channel email menolak mengirim selama mailer masih `log`.** Sebelumnya tombol Test menampilkan "Test notification sent." padahal mailer bawaan `log` hanya menulis email ke log. Sekarang Test gagal dengan pesan yang menjelaskan cara mengisi `MAIL_MAILER` dan API key di `deploy/.env`, dan alert otomatis ke channel email tercatat sebagai gagal di log worker. Form channel Email juga menampilkan peringatan selama email belum dikonfigurasi (prop `emailReady`).
 98. **Untuk sementara hanya channel Telegram yang bisa ditambahkan.** Discord, Slack, Email dan Webhook di-comment di `models.ChannelTypes`, sehingga validasi form dan pilihan di UI hanya menerima Telegram. Kode pengirimnya di `actions.Notify` tetap ada, jadi channel lama tetap berfungsi dan cukup membuka comment untuk mengaktifkannya lagi. Pemeriksaan mailer `log` (poin 97) tetap ada untuk channel email lama.
 
+99. **Enkripsi history Inertia hanya aktif kalau `APP_URL` memakai `https://`.** Browser hanya menyediakan Web Crypto di HTTPS dan `localhost`. Akibatnya panel yang dibuka lewat `http://<ip>:3000` (instalasi tanpa domain) gagal dengan error "Unable to encrypt history" dan navigasinya macet. Kalau `PANEL_DOMAIN` diisi, installer otomatis mengganti `APP_URL` ke `https://` sehingga enkripsi aktif lagi. Saat logout, `ClearHistory` tetap dipanggil.
+
 ## Ditunda (belum dikerjakan)
 
 - Docker Swarm (opsional di PRD; menunggu keputusan pemilik proyek, pertanyaan terbuka no. 5).
