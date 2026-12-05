@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
-import { Globe, LockKeyhole, RotateCw, Server } from '@lucide/vue';
+import { CircleArrowUp, Globe, LockKeyhole, RotateCw, Server } from '@lucide/vue';
 import Panel from '@/components/Panel.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -19,6 +19,9 @@ const props = defineProps<{
     publicIP: string;
     detectedIP: string;
     hasCloudflareToken: boolean;
+    version: string;
+    latestVersion: string;
+    update: boolean;
 }>();
 
 const page = usePage<SharedProps>();
@@ -45,6 +48,18 @@ async function restartProxy() {
         })
     ) {
         router.post('/proxy');
+    }
+}
+async function updatePanel() {
+    if (
+        await confirmAction({
+            title: `Update Deployin to ${props.latestVersion}?`,
+            description:
+                'The panel downloads the new version and restarts, so it is unreachable for a minute or two. Your apps keep running.',
+            confirm: 'Update',
+        })
+    ) {
+        router.post('/panel-update');
     }
 }
 </script>
@@ -136,6 +151,26 @@ async function restartProxy() {
                     <p v-if="errors.proxy" class="error">{{ errors.proxy }}</p>
                 </div>
                 <Button variant="outline" @click="restartProxy"><RotateCw /> Restart proxy</Button>
+            </div>
+        </Panel>
+
+        <Panel title="Deployin" description="The version of this panel." :icon="CircleArrowUp">
+            <div class="flex flex-wrap items-center justify-between gap-4 rounded-lg border p-4">
+                <div>
+                    <p class="text-sm font-medium">
+                        Version <span class="font-mono">{{ version }}</span>
+                        <Badge v-if="update" class="ml-2">{{ latestVersion }} available</Badge>
+                    </p>
+                    <p class="text-sm text-muted-foreground">
+                        {{
+                            update
+                                ? 'A new version is out. Updating restarts the panel; your apps keep running.'
+                                : 'You are up to date. New versions are checked every hour.'
+                        }}
+                    </p>
+                    <p v-if="errors.update" class="error">{{ errors.update }}</p>
+                </div>
+                <Button v-if="update" @click="updatePanel"><CircleArrowUp /> Update</Button>
             </div>
         </Panel>
     </div>

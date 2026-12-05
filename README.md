@@ -72,16 +72,18 @@
 
 ### Install
 
+One command, no clone needed:
+
 ```bash
-git clone <this-repository-url> deployin
-cd deployin
-sudo ./install.sh
+curl -fsSL https://github.com/RicardhoGunawan/deployin/releases/latest/download/install.sh | sudo sh
 ```
+
+The panel is installed in `/opt/deployin`. Prefer to read the script first? Download it, look, then run `sudo sh install.sh`. From a clone of this repository, `sudo ./install.sh` works too.
 
 The installer:
 
 1. installs Docker if it is missing;
-2. builds the panel image: inside Docker it runs `npm run build` and `go build`, so the panel becomes a single Go binary, and you don't need Go or Node.js on the server;
+2. downloads the released panel image from GitHub Container Registry. The image holds the panel as a single Go binary, so you don't need Go or Node.js on the server. If it can't be downloaded, the installer builds it from the checkout instead;
 3. writes `deploy/.env` with a random encryption key and database password;
 4. starts the panel, its PostgreSQL database, a queue worker and the scheduler.
 
@@ -98,7 +100,7 @@ sudo ufw allow 3000,80,443/tcp
 Without a domain, the panel is served over plain HTTP on port 3000. To give it a domain with HTTPS, point the domain's DNS `A` record at the server, then run:
 
 ```bash
-sudo PANEL_DOMAIN=panel.example.com ./install.sh
+curl -fsSL https://github.com/RicardhoGunawan/deployin/releases/latest/download/install.sh | sudo PANEL_DOMAIN=panel.example.com sh
 ```
 
 The panel is then reachable only at `https://panel.example.com`, and port 3000 is bound to localhost. You can run this at any time later; your data is kept.
@@ -415,23 +417,35 @@ The full specification is served at `/api/v1/openapi.json`.
 
 ### Updating
 
+No `git pull` needed. The panel checks for a new release every hour. When one is out, **Web Server → Deployin** shows it with an **Update** button (owner only). Updating downloads the new image and restarts the panel within a minute or two. Your apps keep running, database migrations run automatically, and the update is recorded in the audit log.
+
+From the server, the same thing is:
+
 ```bash
-cd deployin
-git pull
-sudo ./install.sh
+cd /opt/deployin/deploy
+docker compose pull && docker compose up -d --wait
 ```
 
-The installer rebuilds the image and restarts the stack. Database migrations run automatically, and `deploy/.env` is kept.
+When a release note says the compose file or installer changed, run the install command again instead: it fetches the new files and keeps `deploy/.env`. A panel built from a clone without a released image updates with `git pull && sudo ./install.sh`.
+
+### Releasing a new version (maintainers)
+
+```bash
+git tag v1.2.0
+git push origin v1.2.0
+```
+
+The **Release** workflow builds the image for amd64 and arm64, pushes `ghcr.io/<owner>/<repo>:v1.2.0` and `:latest`, and creates a GitHub release with generated notes. Installed panels offer the update within an hour. After the first release, make the package public under the repository's **Packages** settings so servers can download it without logging in.
 
 ### Where things live
 
-- `deploy/.env`: the encryption key (`APP_KEY`) and database password. **Back this file up and keep it private.** Without `APP_KEY`, stored secrets cannot be decrypted.
+- `/opt/deployin/deploy/.env` (or `deploy/.env` in a clone): the encryption key (`APP_KEY`) and database password. **Back this file up and keep it private.** Without `APP_KEY`, stored secrets cannot be decrypted.
 - Docker volumes `deployin_postgres` (the panel's data) and `deployin_storage` (uploads).
 - Containers: `deployin-app-1`, `-worker-1`, `-scheduler-1`, `-db-1`, and the proxy `paas-traefik`.
 
 ### Useful commands
 
-Run these from the `deploy` folder:
+Run these from `/opt/deployin/deploy`:
 
 ```bash
 docker compose ps                         # status of the panel's containers
@@ -443,7 +457,7 @@ docker compose exec app ./app queue:failed    # list failed background jobs
 ### Uninstalling
 
 ```bash
-cd deployin/deploy
+cd /opt/deployin/deploy
 docker compose down        # stops the panel; data volumes are kept
 docker compose down -v     # also deletes the panel's database: this cannot be undone
 ```

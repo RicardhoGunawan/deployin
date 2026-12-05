@@ -16,5 +16,6 @@ func Schedule(ctx context.Context, s *schedule.Schedule) {
 	s.Call("run-volume-backups", actions.RunDueVolumeBackups).EveryMinute().OnOneRunner()
 	s.Call("run-scheduled-tasks", actions.RunDueScheduledTasks).EveryMinute().OnOneRunner()
 	s.Call("detect-public-ip", actions.DetectPublicIP).EveryMinute().WithoutOverlapping().OnOneRunner()
+	s.Call("check-panel-update", actions.CheckPanelUpdate).Hourly().OnOneRunner()
 	s.Call("backup-platform", actions.BackupPlatform).DailyAt("03:00").OnOneRunner()
 }

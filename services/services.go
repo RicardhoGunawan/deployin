@@ -27,6 +27,11 @@ type Services struct {
 
 	// Terminals holds the open web terminal sessions.
 	Terminals *terminal.Sessions
+
+	// PanelImage and PanelDir are the panel's own image and the host folder of its checkout, written by install.sh.
+	// Without both, the panel can't update itself.
+	PanelImage string
+	PanelDir   string
 }
 
 func New(env *config.Env, app *laravel.App) Services {
@@ -36,6 +41,9 @@ func New(env *config.Env, app *laravel.App) Services {
 		DropDir:   env.String("PAAS_DROP_DIR", filepath.Join("storage", "app", "drops")),
 		Tunnels:   remote.NewTunnels(),
 		Terminals: terminal.NewSessions(),
+
+		PanelImage: env.String("DEPLOYIN_IMAGE", ""),
+		PanelDir:   env.String("DEPLOYIN_DIR", ""),
 	}
 }
 

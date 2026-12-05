@@ -12,7 +12,8 @@ WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
-RUN CGO_ENABLED=0 go build -trimpath -o /out/app .
+ARG VERSION=dev
+RUN CGO_ENABLED=0 go build -trimpath -ldflags "-X app/actions.Version=${VERSION}" -o /out/app .
 
 # Runtime: the panel drives Docker through its CLI, clones with git and dumps its own database (Postgres 17) with pg_dump.
 FROM alpine:latest

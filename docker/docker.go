@@ -366,6 +366,17 @@ func (e Engine) simple(ctx context.Context, verb, name string) error {
 }
 
 // docker starts every docker command, pointed at a remote daemon (through an SSH tunnel's socket) when Host is set.
+// UpdatePanel pulls the panel's new image and recreates its containers from a helper container, because the panel
+// can't recreate the container it runs in. dir is the host folder of the checkout, mounted at the same path so compose
+// resolves the stack's host paths as on the host.
+func (e Engine) UpdatePanel(ctx context.Context, image, dir string) error {
+	_, err := e.docker().EnsureSuccessful().Run(ctx, "docker", "run", "-d", "--rm", "--name", "deployin-updater",
+		"--volume", "/var/run/docker.sock:/var/run/docker.sock", "--volume", dir+":"+dir, "--workdir", dir+"/deploy",
+		"--entrypoint", "sh", image, "-c", "docker compose pull && docker compose up -d --wait")
+
+	return err
+}
+
 func (e Engine) docker() *process.Runner {
 	runner := process.Timeout(2 * time.Minute)
 	if e.Host != "" {

@@ -1,15 +1,32 @@
 #!/bin/sh
 # Installs the panel on this Linux server: Docker (if missing), then the panel's compose stack.
-# Run from a checkout of this repository:  sudo ./install.sh
-# To serve the panel at a domain (point its DNS here first):  sudo PANEL_DOMAIN=panel.example.com ./install.sh
+#   curl -fsSL https://github.com/<owner>/<repo>/releases/latest/download/install.sh | sudo sh
+# or from a checkout of this repository:  sudo ./install.sh
+# To serve the panel at a domain (point its DNS here first), prefix sh or ./install.sh with PANEL_DOMAIN=panel.example.com.
 set -eu
+
+# The GitHub repository releases come from. The Release workflow fills it in for the copy attached to each release.
+REPO=ricardhogunawan/deployin
+DEFAULT_IMAGE=ghcr.io/$REPO:latest
 
 die() { echo "error: $*" >&2; exit 1; }
 
-[ "$(id -u)" -eq 0 ] || die "run as root (sudo ./install.sh)"
+[ "$(id -u)" -eq 0 ] || die "run as root (with sudo)"
 [ "$(uname -s)" = "Linux" ] || die "the installer supports Linux only"
 
-cd "$(dirname "$0")/deploy"
+# A checkout installs from its own files; a piped install fetches the compose file of the latest release.
+checkout=$(cd "$(dirname "$0")" && pwd)
+if [ -f "$checkout/deploy/docker-compose.yml" ] && [ -f "$checkout/Dockerfile" ]; then
+    cd "$checkout/deploy"
+else
+    checkout=
+    mkdir -p /opt/deployin/deploy
+    cd /opt/deployin/deploy
+    echo "Downloading the panel's compose file..."
+    curl -fsSL "https://github.com/$REPO/releases/latest/download/docker-compose.yml" -o docker-compose.yml.tmp ||
+        die "couldn't download the compose file from github.com/$REPO"
+    mv docker-compose.yml.tmp docker-compose.yml
+fi
 
 if ! command -v docker >/dev/null 2>&1; then
     echo "Installing Docker..."
@@ -23,13 +40,19 @@ for port in 80 443; do
     fi
 done
 
-echo "Building the panel image..."
-docker compose build
+saved=$( [ -f .env ] && sed -n 's/^DEPLOYIN_IMAGE=//p' .env || true )
+export DEPLOYIN_IMAGE="${DEPLOYIN_IMAGE:-${saved:-$DEFAULT_IMAGE}}"
+echo "Getting the panel image $DEPLOYIN_IMAGE..."
+if ! docker compose pull --quiet app; then
+    [ -n "$checkout" ] || die "couldn't download $DEPLOYIN_IMAGE"
+    echo "Couldn't download it; building the panel from this checkout instead..."
+    docker compose build
+fi
 
 if [ ! -f .env ]; then
     umask 077
     ip=$(curl -fsS4 --max-time 5 https://api.ipify.org 2>/dev/null || hostname -I 2>/dev/null | awk '{print $1}')
-    key=$(docker run --rm deployin:local key:generate --show | tail -n 1)
+    key=$(docker run --rm "$DEPLOYIN_IMAGE" key:generate --show | tail -n 1)
     case "$key" in base64:*) ;; *) die "could not generate APP_KEY" ;; esac
     cat > .env <<ENV
 APP_NAME=Deployin
@@ -49,6 +72,10 @@ set_env() {
     mv .env.tmp .env
     chmod 600 .env
 }
+# The panel updates itself from this image, recreating its stack from this folder.
+set_env DEPLOYIN_IMAGE "$DEPLOYIN_IMAGE"
+set_env DEPLOYIN_DIR "$(cd .. && pwd)"
+
 if [ -n "${PANEL_DOMAIN:-}" ]; then
     case "$PANEL_DOMAIN" in *[!a-zA-Z0-9.-]*|"") die "PANEL_DOMAIN must be a plain host name" ;; esac
     set_env PANEL_DOMAIN "$PANEL_DOMAIN"
@@ -66,5 +93,5 @@ echo "The panel is running at ${APP_URL}"
 echo "Open it and create the first admin; the reverse proxy for your apps (ports 80 and 443) starts right after."
 if [ -z "${PANEL_DOMAIN:-}" ]; then
     echo "If a firewall is on, allow ports 3000, 80 and 443 (for example: ufw allow 3000,80,443/tcp)."
-    echo "The panel is served over plain HTTP. To give it HTTPS later:  sudo PANEL_DOMAIN=panel.example.com ./install.sh"
+    echo "The panel is served over plain HTTP. To give it HTTPS later, run the installer again with PANEL_DOMAIN=panel.example.com."
 fi

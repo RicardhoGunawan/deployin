@@ -9,6 +9,7 @@ import (
 
 	"app/actions"
 	"app/models"
+	"app/services"
 )
 
 type PlatformSettings struct {
@@ -48,6 +49,16 @@ func Show(r *web.Request) *web.Response {
 	// The token is write-only: the page only learns whether one is set.
 	props["hasCloudflareToken"] = props["token"] != ""
 	delete(props, "token")
+
+	latest, err := models.Setting(r, models.SettingLatestVersion)
+	if err != nil {
+		return web.Fail(err)
+	}
+	panel := services.From(r)
+	props["version"] = actions.Version
+	// shortcut: any other tag counts as newer, since releases only move forward; compare semver if downgrades appear.
+	props["update"] = actions.PanelRepository(panel.PanelImage) != "" && panel.PanelDir != "" && latest != "" && latest != actions.Version
+	props["latestVersion"] = latest
 
 	return inertia.Render("Settings/Show", props)
 }

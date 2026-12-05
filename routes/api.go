@@ -7,6 +7,7 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/actions"
 	apideployments "app/handlers/api/deployments"
 	"app/handlers/api/openapi"
 	apiprojects "app/handlers/api/projects"
@@ -48,5 +49,5 @@ func me(r *web.Request) *web.Response {
 }
 
 func version(*web.Request) *web.Response {
-	return web.JSON(map[string]string{"laravel": laravel.Version})
+	return web.JSON(map[string]string{"deployin": actions.Version, "laravel": laravel.Version})
 }

@@ -3,7 +3,8 @@ name: deployin
 
 x-app: &app
     build: ..
-    image: deployin:local
+    # install.sh pulls the released image; a checkout without one builds it here instead.
+    image: ${DEPLOYIN_IMAGE:-deployin:local}
     restart: unless-stopped
     env_file: .env
     environment:

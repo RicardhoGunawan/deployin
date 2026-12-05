@@ -18,6 +18,8 @@ const (
 	SettingPublicIP = "public_ip"
 	// SettingDetectedIP is the address this server reaches the internet from, found by DetectPublicIP; SettingPublicIP overrides it.
 	SettingDetectedIP = "detected_public_ip"
+	// SettingLatestVersion is the newest released panel version, found by CheckPanelUpdate.
+	SettingLatestVersion = "latest_panel_version"
 )
 
 // SecretSetting decrypts a setting stored with SetSecretSetting.

@@ -29,6 +29,7 @@ import (
 	"app/handlers/members"
 	"app/handlers/monitoring"
 	"app/handlers/overview"
+	"app/handlers/panelupdates"
 	"app/handlers/passwords"
 	"app/handlers/platformbackups"
 	"app/handlers/platformsettings"
@@ -238,6 +239,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Post("/platform-backups", platformbackups.Store).Name("platform-backups.store")
 		route.Singleton("settings", routing.Singleton{Show: platformsettings.Show, Update: platformsettings.Update})
 		route.Singleton("proxy", routing.Singleton{Store: proxies.Store})
+		route.Singleton("panel-update", routing.Singleton{Store: panelupdates.Store})
 		route.Resource("alert-rules", routing.Resource{Store: alertrules.Store, Update: alertrules.Update, Destroy: alertrules.Destroy})
 	})
 
