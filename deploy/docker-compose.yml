@@ -1,0 +1,86 @@
+# The panel itself. install.sh writes .env next to this file; nothing here holds a secret.
+name: deployin
+
+x-app: &app
+    build: ..
+    image: deployin:local
+    restart: unless-stopped
+    env_file: .env
+    environment:
+        DATABASE_URL: postgres://deployin:${POSTGRES_PASSWORD}@db:5432/deployin?sslmode=disable
+    volumes:
+        - /var/run/docker.sock:/var/run/docker.sock
+        - storage:/srv/deployin/storage/app
+        - builds:/tmp/paas-builds
+    depends_on:
+        db:
+            condition: service_healthy
+
+services:
+    db:
+        image: postgres:17-alpine
+        restart: unless-stopped
+        environment:
+            POSTGRES_DB: deployin
+            POSTGRES_USER: deployin
+            POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+        volumes:
+            - postgres:/var/lib/postgresql/data
+        healthcheck:
+            test: ['CMD', 'pg_isready', '-U', 'deployin']
+            interval: 5s
+            retries: 20
+
+    migrate:
+        <<: *app
+        restart: 'no'
+        command: ['migrate', '--force']
+
+    app:
+        <<: *app
+        ports:
+            # With a panel domain, install.sh binds this to 127.0.0.1 so the panel is reachable only through the proxy.
+            - '${PANEL_BIND:-0.0.0.0}:${PANEL_PORT:-3000}:3000'
+        networks: [default, proxy]
+        labels:
+            traefik.enable: ${PANEL_PROXY:-false}
+            traefik.docker.network: paas-proxy
+            traefik.http.routers.paas-panel.rule: Host(`${PANEL_DOMAIN:-panel.invalid}`)
+            traefik.http.routers.paas-panel.entrypoints: websecure
+            traefik.http.routers.paas-panel.tls.certresolver: letsencrypt
+            traefik.http.services.paas-panel.loadbalancer.server.port: '3000'
+            traefik.http.middlewares.paas-panel-https.redirectscheme.scheme: https
+            traefik.http.routers.paas-panel-http.rule: Host(`${PANEL_DOMAIN:-panel.invalid}`)
+            traefik.http.routers.paas-panel-http.entrypoints: web
+            traefik.http.routers.paas-panel-http.middlewares: paas-panel-https
+        depends_on:
+            migrate:
+                condition: service_completed_successfully
+        healthcheck:
+            test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/up']
+            interval: 10s
+
+    worker:
+        <<: *app
+        command: ['queue:work']
+        depends_on:
+            migrate:
+                condition: service_completed_successfully
+
+    scheduler:
+        <<: *app
+        command: ['schedule:work']
+        depends_on:
+            migrate:
+                condition: service_completed_successfully
+
+networks:
+    # Created by install.sh; the panel joins it so the bundled Traefik can route a panel domain to it.
+    proxy:
+        external: true
+        name: paas-proxy
+
+volumes:
+    postgres:
+    storage:
+    builds:

@@ -1,0 +1,383 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "Deployin API",
+        "version": "1.0.0",
+        "description": "Create a token on the Account page. Every request acts for the token's team with the token owner's role."
+    },
+    "servers": [
+        {
+            "url": "/api/v1"
+        }
+    ],
+    "security": [
+        {
+            "bearerAuth": []
+        }
+    ],
+    "components": {
+        "securitySchemes": {
+            "bearerAuth": {
+                "type": "http",
+                "scheme": "bearer",
+                "description": "A dpl_\u2026 API token"
+            }
+        },
+        "schemas": {
+            "Environment": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    }
+                }
+            },
+            "Project": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": ["string", "null"]
+                    },
+                    "environments": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Environment"
+                        }
+                    }
+                }
+            },
+            "Domain": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "host": {
+                        "type": "string"
+                    },
+                    "port": {
+                        "type": ["integer", "null"]
+                    },
+                    "path_prefix": {
+                        "type": "string"
+                    },
+                    "https_enabled": {
+                        "type": "boolean"
+                    },
+                    "compose_service": {
+                        "type": ["string", "null"]
+                    }
+                }
+            },
+            "Service": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "environment_id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "source_type": {
+                        "type": "string",
+                        "enum": ["image", "git", "compose"]
+                    },
+                    "image": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "needs_redeploy": {
+                        "type": "boolean"
+                    },
+                    "server_id": {
+                        "type": ["string", "null"]
+                    },
+                    "domains": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Domain"
+                        }
+                    }
+                }
+            },
+            "Deployment": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "service_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": ["queued", "building", "deploying", "success", "failed", "canceled"]
+                    },
+                    "trigger_type": {
+                        "type": "string"
+                    },
+                    "image": {
+                        "type": "string"
+                    },
+                    "commit_sha": {
+                        "type": ["string", "null"]
+                    },
+                    "log": {
+                        "type": "string"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "finished_at": {
+                        "type": ["string", "null"],
+                        "format": "date-time"
+                    }
+                }
+            },
+            "User": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string"
+                    }
+                }
+            }
+        }
+    },
+    "paths": {
+        "/user": {
+            "get": {
+                "summary": "The token's user, team and role",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "401": {
+                        "description": "Missing, expired or revoked token"
+                    },
+                    "404": {
+                        "description": "Not found in the token's team"
+                    }
+                }
+            }
+        },
+        "/projects": {
+            "get": {
+                "summary": "List the team's projects with their environments",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Project"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, expired or revoked token"
+                    },
+                    "404": {
+                        "description": "Not found in the token's team"
+                    }
+                }
+            }
+        },
+        "/services": {
+            "get": {
+                "summary": "List the team's services",
+                "parameters": [
+                    {
+                        "name": "environment_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Service"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, expired or revoked token"
+                    },
+                    "404": {
+                        "description": "Not found in the token's team"
+                    }
+                }
+            }
+        },
+        "/services/{service}": {
+            "get": {
+                "summary": "Show a service with its domains",
+                "parameters": [
+                    {
+                        "name": "service",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Service"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, expired or revoked token"
+                    },
+                    "404": {
+                        "description": "Not found in the token's team"
+                    }
+                }
+            }
+        },
+        "/services/{service}/deployments": {
+            "post": {
+                "summary": "Queue a deployment (developer role or higher)",
+                "parameters": [
+                    {
+                        "name": "service",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Queued",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Deployment"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Viewers can't deploy"
+                    },
+                    "409": {
+                        "description": "A deployment is already in progress"
+                    },
+                    "401": {
+                        "description": "Missing, expired or revoked token"
+                    },
+                    "404": {
+                        "description": "Not found in the token's team"
+                    }
+                }
+            }
+        },
+        "/deployments/{deployment}": {
+            "get": {
+                "summary": "Show a deployment's status and log",
+                "parameters": [
+                    {
+                        "name": "deployment",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Deployment"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, expired or revoked token"
+                    },
+                    "404": {
+                        "description": "Not found in the token's team"
+                    }
+                }
+            }
+        }
+    }
+}

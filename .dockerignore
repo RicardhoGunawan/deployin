@@ -1,0 +1,12 @@
+.env
+.git
+node_modules
+public/build
+public/hot
+storage/framework
+storage/logs
+storage/app
+app
+tests
+docs
+*.md
